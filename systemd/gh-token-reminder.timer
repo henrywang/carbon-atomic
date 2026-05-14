@@ -1,0 +1,9 @@
+[Unit]
+Description=Remind to renew GitHub token before expiry
+
+[Timer]
+OnCalendar=*-*-28,29,30 09:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

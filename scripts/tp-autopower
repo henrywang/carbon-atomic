@@ -1,0 +1,42 @@
+#!/bin/bash
+#
+# tp-autopower - Automatic power profile switching for ThinkPad X1 Carbon
+#
+# Triggered by udev when AC power state changes.
+# - Plugged in: Switch to Performance mode
+# - Unplugged:  Switch to Power Saver mode
+#
+
+# Wait for Thunderbolt handshake to stabilize
+sleep 2
+
+# Find the logged-in user
+ACTIVE_USER=$(loginctl list-sessions --no-legend | awk '{print $3}' | head -1)
+USER_ID=$(id -u "$ACTIVE_USER" 2>/dev/null)
+
+# Function to send notification to the user
+send_notification() {
+    if [ -n "$ACTIVE_USER" ] && [ -n "$USER_ID" ]; then
+        sudo -u "$ACTIVE_USER" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$USER_ID/bus" \
+            notify-send "$1" "$2" -i "$3" 2>/dev/null || true
+    fi
+}
+
+# Check AC power state
+AC_ONLINE=$(cat /sys/class/power_supply/AC/online 2>/dev/null || echo "0")
+
+if [ "$AC_ONLINE" = "1" ]; then
+    powerprofilesctl set performance
+    send_notification "ThinkPad Docked" "Performance Mode Active" "power-profile-performance"
+else
+    powerprofilesctl set power-saver
+    send_notification "ThinkPad Mobile" "Power Saver Mode Active" "power-profile-power-saver"
+fi
+
+# Adjust Ghostty font size based on display configuration
+USER_HOME=$(getent passwd "$ACTIVE_USER" | cut -d: -f6)
+GHOSTTY_SCRIPT="$USER_HOME/.local/bin/ghostty-font-scale"
+if [ -n "$USER_HOME" ] && [ -x "$GHOSTTY_SCRIPT" ]; then
+    sudo -u "$ACTIVE_USER" HOME="$USER_HOME" "$GHOSTTY_SCRIPT" 2>/dev/null || true
+fi

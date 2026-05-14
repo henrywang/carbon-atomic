@@ -1,0 +1,121 @@
+#!/bin/bash
+# VPN selector using fuzzel
+# Shows active VPN status and allows connecting/disconnecting
+# Prompts for password using zenity if needed
+
+wait_for_kdc() {
+    # Read realm domain from krb5.conf, or set KRB5_REALM_DOMAIN in environment
+    local realm_domain
+    realm_domain=$(grep -oP 'default_domain\s*=\s*\K\S+' /etc/krb5.conf 2>/dev/null | head -1)
+    realm_domain="${realm_domain:-${KRB5_REALM_DOMAIN:-}}"
+
+    if [[ -z "$realm_domain" ]]; then
+        return 0  # No Kerberos realm configured, skip
+    fi
+
+    local max_attempts=10
+    local attempt=0
+    while (( attempt < max_attempts )); do
+        if host "_kerberos._udp.${realm_domain}" &>/dev/null; then
+            return 0
+        fi
+        sleep 1
+        (( attempt++ ))
+    done
+    return 1
+}
+
+run_kinit() {
+    local KRB_PRINCIPAL KRB_PASSWORD
+    KRB_PRINCIPAL=$(secret-tool lookup service kerberos key principal 2>/dev/null)
+    KRB_PASSWORD=$(secret-tool lookup service kerberos key password 2>/dev/null)
+
+    if [[ -z "$KRB_PRINCIPAL" || -z "$KRB_PASSWORD" ]]; then
+        notify-send "Kerberos Skipped" "No credentials in keyring. Run: secrets-store kerberos" -i dialog-warning-symbolic
+        return 0
+    fi
+
+    if ! wait_for_kdc; then
+        notify-send "Kerberos Skipped" "KDC not reachable after VPN connection" -i dialog-warning-symbolic
+        return 1
+    fi
+
+    if printf '%s\n' "$KRB_PASSWORD" | kinit "$KRB_PRINCIPAL" 2>&1; then
+        notify-send "Kerberos" "Authenticated as $KRB_PRINCIPAL" -i security-high-symbolic
+    else
+        notify-send "Kerberos Failed" "kinit failed for $KRB_PRINCIPAL" -i dialog-error-symbolic
+    fi
+}
+
+connect_vpn() {
+    local VPN_NAME="$1"
+
+    # Try connecting - if it needs a password, nmcli will fail
+    if OUTPUT=$(nmcli connection up "$VPN_NAME" 2>&1); then
+        notify-send "VPN Connected" "$VPN_NAME" -i network-vpn-symbolic
+        run_kinit
+        return 0
+    fi
+
+    # Check if password is needed
+    if echo "$OUTPUT" | grep -qi "password\|secret\|authentication"; then
+        # Prompt for password
+        PASSWORD=$(zenity --password --title="VPN Password" --text="Enter password for $VPN_NAME:")
+
+        if [ -z "$PASSWORD" ]; then
+            notify-send "VPN Cancelled" "No password provided" -i network-vpn-symbolic
+            return 1
+        fi
+
+        # Connect with password
+        if nmcli connection up "$VPN_NAME" passwd-file <(echo "vpn.secrets.password:$PASSWORD") 2>&1; then
+            notify-send "VPN Connected" "$VPN_NAME" -i network-vpn-symbolic
+            run_kinit
+            return 0
+        else
+            notify-send "VPN Failed" "Could not connect to $VPN_NAME" -i network-error-symbolic
+            return 1
+        fi
+    else
+        notify-send "VPN Failed" "$OUTPUT" -i network-error-symbolic
+        return 1
+    fi
+}
+
+# Get active VPN connection (if any)
+ACTIVE_VPN=$(nmcli -t -f NAME,TYPE connection show --active | grep ':vpn$' | cut -d: -f1)
+
+if [ -n "$ACTIVE_VPN" ]; then
+    # VPN is active - offer to disconnect or switch
+    OPTIONS="Disconnect: $ACTIVE_VPN"$'\n'
+    OPTIONS+=$(nmcli -t -f NAME,TYPE connection show | grep ':vpn$' | cut -d: -f1 | grep -v "^$ACTIVE_VPN$")
+
+    SELECTED=$(echo "$OPTIONS" | fuzzel --dmenu --prompt "VPN (active: $ACTIVE_VPN): ")
+
+    if [ -z "$SELECTED" ]; then
+        exit 0
+    fi
+
+    if [[ "$SELECTED" == "Disconnect:"* ]]; then
+        nmcli connection down "$ACTIVE_VPN"
+        notify-send "VPN Disconnected" "$ACTIVE_VPN" -i network-vpn-symbolic
+    else
+        # Switch to different VPN
+        nmcli connection down "$ACTIVE_VPN"
+        connect_vpn "$SELECTED"
+    fi
+else
+    # No VPN active - show list to connect
+    VPNS=$(nmcli -t -f NAME,TYPE connection show | grep ':vpn$' | cut -d: -f1)
+
+    if [ -z "$VPNS" ]; then
+        notify-send "No VPN" "No VPN connections configured" -i network-vpn-symbolic
+        exit 1
+    fi
+
+    SELECTED=$(echo "$VPNS" | fuzzel --dmenu --prompt "Connect VPN: ")
+
+    if [ -n "$SELECTED" ]; then
+        connect_vpn "$SELECTED"
+    fi
+fi

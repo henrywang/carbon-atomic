@@ -1,0 +1,11 @@
+{
+  "policies": {
+    "Authentication": {
+      "SPNEGO": [".example.com"],
+      "Delegated": [".example.com"],
+      "AllowNonFQDN": {
+        "SPNEGO": true
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+# Toolbox Container for bootc Development and Testing
+FROM registry.fedoraproject.org/fedora-toolbox:43
+
+LABEL com.github.containers.toolbox="true" \
+      name="bootc-toolbox" \
+      version="43" \
+      summary="Fedora 43 toolbox for bootc development and testing"
+
+# ============================================================
+# Install bootc build dependencies
+# ============================================================
+RUN dnf -y install \
+    # Core build dependencies
+    libzstd-devel \
+    make \
+    ostree-devel \
+    openssl-devel \
+    go-md2man \
+    systemd \
+    # Rust toolchain (Fedora)
+    cargo-rpm-macros \
+    # Test dependencies
+    skopeo ostree \
+    # Extra development tools
+    rustfmt \
+    clippy \
+    git-core \
+    jq \
+    rpm-build \
+    # Testing framework
+    tmt tmt-all \
+    # lint tools
+    ShellCheck yamllint \
+    # bcvk and VM dependencies
+    bcvk \
+    qemu-kvm \
+    virtiofsd \
+    libvirt-client \
+    virt-install \
+    just \
+    podman-remote \
+    && dnf clean all
+COPY podman /usr/bin/

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Color picker using grim + slurp + ImageMagick
+# Picks color from screen and copies hex value to clipboard
+
+set -euo pipefail
+
+# Capture a single pixel where user clicks
+color=$(grim -g "$(slurp -p)" -t ppm - | magick - -format '%[pixel:p{0,0}]' txt:- | tail -1 | awk '{print $3}')
+
+# Copy to clipboard
+echo -n "$color" | wl-copy
+
+# Notify user
+notify-send "Color Picker" "Copied: $color" -t 2000

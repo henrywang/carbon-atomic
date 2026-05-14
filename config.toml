@@ -1,0 +1,78 @@
+# bootc-image-builder config for Carbon Atomic
+# Fedora 43 Bootc Image for ThinkPad X1 Carbon
+#
+# Build command:
+#   sudo podman run \
+#     --rm -it --privileged --pull=newer \
+#     --security-opt label=type:unconfined_t \
+#     -v ./config.toml:/config.toml:ro \
+#     -v ./output:/output \
+#     -v /var/lib/containers/storage:/var/lib/containers/storage \
+#     quay.io/centos-bootc/bootc-image-builder:latest \
+#     --type anaconda-iso \
+#     --rootfs btrfs \
+#     ghcr.io/xiaofwan/carbon-atomic:latest
+#
+# User xiaofwan is created manually on first boot (login as root)
+# Btrfs mount options set via %post (modifying /etc/fstab)
+
+[customizations.installer.kickstart]
+contents = """
+# Carbon Atomic - ThinkPad X1 Carbon Installation
+text --non-interactive
+
+# Keyboard and language - set early to avoid locale errors
+lang en_US.UTF-8
+keyboard us
+
+# Timezone
+timezone America/New_York --utc
+
+# Network (DHCP on first available link)
+network --bootproto=dhcp --device=link --activate --onboot=on --hostname=carbon-atomic
+
+# Disk configuration - Single LUKS2 container with btrfs subvolumes
+ignoredisk --only-use=nvme0n1
+zerombr
+clearpart --all --initlabel --disklabel=gpt
+
+# EFI System Partition (plain)
+part /boot/efi --fstype=efi --size=1024 --ondisk=nvme0n1
+
+# Boot partition (plain - required for LUKS/GRUB reliability)
+part /boot --fstype=ext4 --size=1024 --ondisk=nvme0n1
+
+# Single LUKS container for all btrfs data (avoids metadata conflicts)
+part btrfs.01 --size=100 --grow --encrypted --luks-version=luks2 --passphrase=foobar --ondisk=nvme0n1
+
+# Btrfs subvolumes inside the single LUKS container
+btrfs none --label=fedora btrfs.01
+btrfs / --subvol --name=root LABEL=fedora
+btrfs /var/home --subvol --name=home LABEL=fedora
+
+# Root password (same as user - change after first login)
+rootpw --plaintext foobar
+
+# Reboot after installation
+reboot
+
+# Post-installation: btrfs mount options (runs in installer environment)
+%post --nochroot --log=/mnt/sysroot/var/log/kickstart-post.log
+sed -i '/btrfs/ s/defaults/defaults,compress=zstd:1,noatime/g' /mnt/sysroot/etc/fstab
+%end
+"""
+
+# Anaconda modules - Users enabled for rootpw command
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Payloads",
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization",
+  "org.fedoraproject.Anaconda.Modules.Users"
+]
+
+# ISO label
+[customizations.iso]
+volume_id = "CarbonAtomic"

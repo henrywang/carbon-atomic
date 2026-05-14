@@ -1,0 +1,4 @@
+{
+  "AuthServerAllowlist": "*.example.com",
+  "DisableAuthNegotiateCnameLookup": true
+}

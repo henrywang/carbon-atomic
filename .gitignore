@@ -1,0 +1,36 @@
+# Build artifacts
+*.rpm
+*.tar.gz
+output/
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local overrides (not tracked)
+configs/*.local
+scripts/*.local
+
+# ZSH runtime files (not config)
+configs/zsh/.zhistory
+configs/zsh/.zcompdump*
+
+# Vim runtime files
+configs/vim/autoload/
+
+# Sensitive files - NEVER commit these
+*.env
+.env.*
+**/secrets/
+**/.claude/settings.local.json
+
+# Claude Code local settings
+.claude/

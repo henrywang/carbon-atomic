@@ -1,0 +1,360 @@
+// Niri Configuration for ThinkPad X1 Carbon
+// https://github.com/YaLTeR/niri/wiki/Configuration
+
+// ============================================================
+// Input Configuration
+// ============================================================
+input {
+    keyboard {
+        xkb {
+            layout "us"
+        }
+    }
+
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+        accel-speed 0.2
+    }
+
+    mouse {
+        accel-speed 0.0
+    }
+
+    // ThinkPad TrackPoint
+    trackpoint {
+        accel-speed 0.3
+    }
+}
+
+// ============================================================
+// Output Configuration (Displays)
+// ============================================================
+
+// Internal Laptop Screen (ThinkPad X1 Carbon)
+output "eDP-1" {
+    // Adjust mode based on your panel (OLED or LCD)
+    // mode "2880x1800@90.0"
+    scale 1.5
+}
+
+output "PNP(BNQ) BenQ RD280UG EM13T00062087" {
+    scale 1.8
+    mode "3840x2560@119.991"
+    position x=0 y=0
+}
+
+// BenQ EW2770QZ (portrait, secondary)
+output "PNP(BNQ) BenQ EW2770QZ G5K0009501Q" {
+    scale 1.5
+    mode "2560x1440@59.951"
+    transform "270"
+    position x=2133 y=0
+}
+
+// ============================================================
+// Workspaces
+// ============================================================
+// RD280UG (primary): terminal, firefox, obsidian
+workspace "1" {
+    open-on-output "PNP(BNQ) BenQ RD280UG EM13T00062087"
+}
+workspace "2" {
+    open-on-output "PNP(BNQ) BenQ RD280UG EM13T00062087"
+}
+workspace "5" {
+    open-on-output "PNP(BNQ) BenQ RD280UG EM13T00062087"
+}
+// EW2770QZ (secondary): chromium, slack
+workspace "3" {
+    open-on-output "PNP(BNQ) BenQ EW2770QZ G5K0009501Q"
+}
+workspace "4" {
+    open-on-output "PNP(BNQ) BenQ RD280UG EM13T00062087"
+}
+
+// ============================================================
+// Layout Configuration
+// ============================================================
+layout {
+    gaps 8
+
+    center-focused-column "never"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 2
+        active-color "#282828"
+        inactive-color "#504945"
+    }
+
+    border {
+        off
+    }
+
+    struts {
+        // Reserve space for Noctalia shell bar
+        top 10
+    }
+}
+
+// ============================================================
+// Window Rules
+// ============================================================
+
+// General window rules for Noctalia integration
+window-rule {
+    // Slightly rounded corners
+    geometry-corner-radius 5
+
+    // Clips window contents to the rounded corner boundaries
+    clip-to-geometry true
+}
+
+// Ghostty terminal with bar-matching focus ring
+window-rule {
+    match app-id="com.mitchellh.ghostty"
+    open-on-workspace "1"
+    open-maximized true
+    focus-ring {
+        active-color "#b8bb26"
+    }
+}
+
+// Open browsers and apps on dedicated workspaces
+window-rule {
+    match app-id="org.mozilla.firefox"
+    open-on-workspace "2"
+    open-maximized true
+}
+
+window-rule {
+    match app-id="chromium-browser"
+    open-on-workspace "3"
+    open-maximized true
+}
+
+window-rule {
+    match app-id="com.slack.Slack"
+    open-on-workspace "4"
+    open-maximized true
+}
+
+window-rule {
+    match app-id="obsidian"
+    open-on-workspace "5"
+    open-maximized true
+}
+
+// Picture-in-picture windows
+window-rule {
+    match title="Picture-in-Picture"
+    open-floating true
+}
+
+// ============================================================
+// Layer Rules (Noctalia Wallpaper)
+// ============================================================
+
+// Set the overview wallpaper on the backdrop (Option 1: Blurred Overview)
+layer-rule {
+    match namespace="^noctalia-overview*"
+    place-within-backdrop true
+}
+
+// ============================================================
+// Debug Settings (Required for Noctalia)
+// ============================================================
+debug {
+    // Allows notification actions and window activation from Noctalia
+    honor-xdg-activation-with-invalid-serial
+}
+
+// ============================================================
+// Hotkey Overlay
+// ============================================================
+hotkey-overlay {
+    // Skip the hotkey overlay at startup (we have Noctalia shell)
+    skip-at-startup
+}
+
+// ============================================================
+// Startup Applications
+// ============================================================
+
+// Set up environment for systemd user services and D-Bus activation
+spawn-at-startup "dbus-update-activation-environment" "--systemd" "--all"
+spawn-at-startup "systemctl" "--user" "import-environment"
+
+// Secret storage daemon (unlocks automatically on login)
+spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
+
+// Load secrets from keyring into session environment
+spawn-at-startup "sh" "-c" "sleep 1 && load-secrets"
+
+// Fcitx5 input method daemon
+spawn-at-startup "fcitx5" "-d"
+
+// Start niri session target (triggers swaybg, swayidle, noctalia)
+spawn-at-startup "systemctl" "--user" "start" "graphical-session.target"
+
+// Set default brightness to 70% on startup
+spawn-at-startup "brightnessctl" "set" "70%"
+
+// Focus the primary monitor (RD280UG) on startup
+spawn-at-startup "sh" "-c" "sleep 0.5 && niri msg action focus-monitor DP-1"
+
+// ============================================================
+// Key Bindings
+// ============================================================
+binds {
+    // ---- Application Launchers ----
+    Mod+Return { spawn "ghostty"; }
+    Mod+D { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "launcher" "toggle"; }
+    Mod+E { spawn "ghostty" "-e" "yazi"; }
+    Mod+Z { spawn "zed"; }
+    Mod+B { spawn "firefox"; }
+    Mod+Shift+B { spawn "chromium-browser"; }
+    Mod+O { spawn "flatpak" "run" "md.obsidian.Obsidian"; }
+
+    // ---- Noctalia Panels ----
+    Mod+S { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "controlCenter" "toggle"; }
+    Mod+Comma { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "settings" "toggle"; }
+
+    // ---- ThinkPad Power Management ----
+    Mod+P { spawn "~/.local/bin/tp-performance-toggle"; }
+
+    // ---- VPN Selector ----
+    Mod+N { spawn "~/.local/bin/vpn-select"; }
+
+    // ---- Noctalia Shell Controls ----
+    Mod+Shift+N { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "notifications" "toggleDND"; }
+    Mod+Escape { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "lockScreen" "lock"; }
+
+    // ---- Clipboard History (Noctalia) ----
+    Mod+V { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "launcher" "clipboard"; }
+
+    // ---- Color Picker ----
+    Mod+Shift+C { spawn "color-picker"; }
+
+    // ---- Center Column (niri default) ----
+    Mod+C { center-column; }
+
+    // ---- Window Management ----
+    Mod+Q { close-window; }
+
+    // Focus movement
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+L { focus-column-right; }
+
+    // Move windows
+    Mod+Shift+H { move-column-left; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
+    Mod+Shift+L { move-column-right; }
+
+    // Focus monitors (Mod+Ctrl+Shift for monitor navigation)
+    Mod+Ctrl+Shift+H { focus-monitor-left; }
+    Mod+Ctrl+Shift+L { focus-monitor-right; }
+
+    // Move windows to monitors
+    Mod+Ctrl+Shift+Left { move-column-to-monitor-left; }
+    Mod+Ctrl+Shift+Right { move-column-to-monitor-right; }
+
+    // Workspace navigation
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+
+    // Move to workspace
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+
+    // Column width adjustment
+    Mod+R { switch-preset-column-width; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+
+    // Fullscreen
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+
+    // Floating
+    Mod+Shift+Space { toggle-window-floating; }
+
+    // Consume/Expel windows in column
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // Toggle tabbed column display
+    Mod+W { toggle-column-tabbed-display; }
+
+    // ---- Session Management ----
+    Mod+Delete { spawn "systemctl" "poweroff"; }
+    Mod+Shift+E { quit; }
+    Mod+Ctrl+R { spawn "niri" "msg" "action" "load-config-file"; }
+
+    // ---- Screenshot ----
+    // Selection to clipboard
+    Print { spawn "sh" "-c" "grim -g \"$(slurp)\" - | wl-copy"; }
+    // Full screen to clipboard
+    Mod+Print { spawn "sh" "-c" "grim - | wl-copy"; }
+    // Selection to file
+    Shift+Print { spawn "sh" "-c" "grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png"; }
+
+    // ---- Screen Recording ----
+    // Start/stop recording (toggle script)
+    Mod+Shift+R { spawn "~/.local/bin/screen-record-toggle"; }
+
+    // ---- Media Keys (Noctalia IPC for OSD) ----
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "volume" "increase"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "volume" "decrease"; }
+    XF86AudioMute allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "volume" "muteOutput"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "volume" "muteInput"; }
+
+    XF86MonBrightnessUp allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "brightness" "increase"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "brightness" "decrease"; }
+
+    XF86AudioPlay allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "media" "playPause"; }
+    XF86AudioNext allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "media" "previous"; }
+
+    // ---- Hotkey Overlay ----
+    Mod+Shift+Slash { show-hotkey-overlay; }
+}
+
+// ============================================================
+// Cursor
+// ============================================================
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
+}
+
+// ============================================================
+// Screenshots
+// ============================================================
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// ============================================================
+// Animations
+// ============================================================
+animations {
+    // Smooth animations suitable for high refresh rate panels
+    slowdown 1.0
+}

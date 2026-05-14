@@ -1,0 +1,31 @@
+#!/bin/bash
+#
+# tp-performance-toggle - Toggle between power profiles on ThinkPad
+#
+# Uses platform_profile directly (works with TLP, no power-profiles-daemon needed)
+# Keybinding: Mod+P
+#
+
+PROFILE_PATH="/sys/firmware/acpi/platform_profile"
+
+if [ ! -f "$PROFILE_PATH" ]; then
+    notify-send "ThinkPad Mode" "Platform profile not supported" -i dialog-error
+    exit 1
+fi
+
+CURRENT=$(cat "$PROFILE_PATH")
+
+case "$CURRENT" in
+    "performance")
+        echo "balanced" | sudo tee "$PROFILE_PATH" > /dev/null
+        notify-send "ThinkPad Mode" "Balanced" -i power-profile-balanced-symbolic
+        ;;
+    "balanced")
+        echo "low-power" | sudo tee "$PROFILE_PATH" > /dev/null
+        notify-send "ThinkPad Mode" "Power Saver" -i power-profile-power-saver-symbolic
+        ;;
+    *)
+        echo "performance" | sudo tee "$PROFILE_PATH" > /dev/null
+        notify-send "ThinkPad Mode" "Performance" -i power-profile-performance-symbolic
+        ;;
+esac

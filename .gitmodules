@@ -1,0 +1,15 @@
+[submodule "configs/zsh/zsh-autosuggestions"]
+	path = configs/zsh/zsh-autosuggestions
+	url = https://github.com/zsh-users/zsh-autosuggestions.git
+
+[submodule "configs/zsh/zsh-syntax-highlighting"]
+	path = configs/zsh/zsh-syntax-highlighting
+	url = https://github.com/zsh-users/zsh-syntax-highlighting.git
+
+[submodule "configs/zsh/zsh-history-substring-search"]
+	path = configs/zsh/zsh-history-substring-search
+	url = https://github.com/zsh-users/zsh-history-substring-search.git
+
+[submodule "configs/zsh/spaceship"]
+	path = configs/zsh/spaceship
+	url = https://github.com/spaceship-prompt/spaceship-prompt.git

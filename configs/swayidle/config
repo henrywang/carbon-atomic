@@ -1,0 +1,15 @@
+# Swayidle Configuration for ThinkPad X1 Carbon
+
+# 1. Lock screen after 5 minutes
+timeout 300 "qs -c noctalia-shell ipc call lockScreen lock"
+
+# 2. Turn off displays after 10 minutes, turn on when you return
+# Note: resume must follow timeout directly
+timeout 600 "niri msg action power-off-monitors" resume "niri msg action power-on-monitors"
+
+# 3. System events
+before-sleep "qs -c noctalia-shell ipc call lockScreen lock"
+lock "qs -c noctalia-shell ipc call lockScreen lock"
+
+# Dim screen to 10% after 2 minutes, restore to 70% on resume
+timeout 120 "brightnessctl set 10%" resume "brightnessctl set 70%"

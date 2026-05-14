@@ -1,0 +1,10 @@
+#!/bin/bash
+#
+# noctalia-dnd-toggle - Toggle Do Not Disturb mode for Noctalia Shell
+#
+# Keybinding: Mod+Shift+N
+#
+# Note: This script is provided for command-line convenience.
+# The niri keybinding directly calls Noctalia IPC for better performance.
+
+exec qs -c noctalia-shell ipc call notifications toggleDND

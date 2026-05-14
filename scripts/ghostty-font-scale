@@ -1,0 +1,45 @@
+#!/bin/bash
+#
+# ghostty-font-scale - Automatic font size switching for Ghostty
+#
+# Adjusts Ghostty font size based on display configuration:
+# - External monitor or dock connected: font-size = 13
+# - Laptop display only: font-size = 10
+#
+# Ghostty auto-reloads config on change, so new terminals use updated size.
+#
+
+GHOSTTY_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
+
+# Check if external monitor is connected via DRM
+has_external_monitor() {
+    for card in /sys/class/drm/card*-*/status; do
+        # Skip internal panel (eDP)
+        if [[ "$card" == *"eDP"* ]]; then
+            continue
+        fi
+        # Check if external output is connected
+        if [[ -f "$card" ]] && [[ "$(cat "$card" 2>/dev/null)" == "connected" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Check if dock is connected (AC power as proxy for ThinkPad dock)
+is_docked() {
+    AC_ONLINE=$(cat /sys/class/power_supply/AC/online 2>/dev/null || echo "0")
+    [[ "$AC_ONLINE" == "1" ]]
+}
+
+# Determine appropriate font size
+if has_external_monitor || is_docked; then
+    FONT_SIZE=13
+else
+    FONT_SIZE=10
+fi
+
+# Update Ghostty config if it exists
+if [[ -f "$GHOSTTY_CONFIG" ]]; then
+    sed -i "s/^font-size = .*/font-size = $FONT_SIZE/" "$GHOSTTY_CONFIG"
+fi

@@ -1,0 +1,14 @@
+{
+  "model": "claude-opus-4-6",
+  "permissions": {
+    "allow": [
+      "WebFetch",
+      "WebSearch",
+      "Bash(gh issue view*)",
+      "Bash(gh search*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh issue list*)"
+    ]
+  }
+}

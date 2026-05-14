@@ -1,0 +1,6 @@
+[Unit]
+Description=GitHub token renewal reminder
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send -u critical "GitHub Token" "Time to renew your GitHub token! Run: secrets-store github"

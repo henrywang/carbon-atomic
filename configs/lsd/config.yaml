@@ -1,0 +1,29 @@
+# lsd configuration
+# https://github.com/lsd-rs/lsd
+
+# Use custom color theme
+color:
+  theme: custom
+
+# Icons
+icons:
+  when: auto
+  theme: fancy
+  separator: " "
+
+# Layout
+layout: grid
+
+# Date format
+date: relative
+
+# Sorting
+sorting:
+  column: name
+  reverse: false
+  dir-grouping: first
+
+# Show hidden files
+ignore-globs:
+  - .git
+  - .hg

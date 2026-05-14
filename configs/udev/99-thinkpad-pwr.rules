@@ -1,0 +1,8 @@
+# ThinkPad X1 Carbon Power Management udev Rules
+#
+# This rule triggers power profile changes when the AC adapter
+# is connected or disconnected, enabling automatic switching
+# between Performance (docked) and Power Saver (mobile) modes.
+#
+
+ACTION=="change", SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="/usr/local/bin/tp-autopower"
